@@ -137,9 +137,11 @@ const NotificationService = (function() {
             return;
         }
 
-        // Avoid JSON.stringify of the whole payload (future-proof if more
-        // fields are added); log only the fields we care about.
-        Log.Debug(`Received notification: id=${data.id}, summary=${data.summary}`);
+        const hintNames = data.hints && typeof data.hints === 'object'
+            ? Object.keys(data.hints)
+            : [];
+
+        Log.Debug(`Received notification: id=${data.id}, app=${data.appName}, summary=${data.summary}, hints=${hintNames.join(',')}`);
 
         if (typeof data.summary !== 'string' || typeof data.body !== 'string') {
             Log.Error("Received invalid notification data.");

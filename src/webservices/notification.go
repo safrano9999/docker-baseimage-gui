@@ -23,11 +23,17 @@ type Notifications struct {
 }
 
 // Message represents the structure of WebSocket messages sent to clients.
-// Only fields useful to the browser notification client are forwarded.
+// Preserve the complete notification payload for browser and D-Bus consumers.
 type NotificationMessage struct {
-	ID      uint32 `msgpack:"id"`
-	Summary string `msgpack:"summary"`
-	Body    string `msgpack:"body"`
+	ID            uint32         `msgpack:"id"`
+	AppName       string         `msgpack:"appName"`
+	ReplacesID    uint32         `msgpack:"replacesID"`
+	AppIcon       string         `msgpack:"appIcon"`
+	Summary       string         `msgpack:"summary"`
+	Body          string         `msgpack:"body"`
+	Actions       []string       `msgpack:"actions"`
+	Hints         map[string]any `msgpack:"hints"`
+	ExpireTimeout int32          `msgpack:"expireTimeout"`
 }
 
 // WebSocket clients
@@ -229,12 +235,22 @@ func (n *Notifications) Notify(appName string, replacesID uint32, appIcon, summa
 		}
 	}
 
-	// Create notification message. Forward id so the browser can set a stable
-	// Notification.tag for replacement.
+	// Unwrap D-Bus variants so their values can be encoded with MessagePack.
+	plainHints := make(map[string]any, len(hints))
+	for name, hint := range hints {
+		plainHints[name] = hint.Value()
+	}
+
 	message := NotificationMessage{
-		ID:      id,
-		Summary: summary,
-		Body:    body,
+		ID:            id,
+		AppName:       appName,
+		ReplacesID:    replacesID,
+		AppIcon:       appIcon,
+		Summary:       summary,
+		Body:          body,
+		Actions:       actions,
+		Hints:         plainHints,
+		ExpireTimeout: expireTimeout,
 	}
 
 	clientsMutex.Lock()
